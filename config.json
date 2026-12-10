@@ -1,13 +1,12 @@
 {
-  "poll_interval_ms": 2000,
+  "poll_interval_ms": 1000,
   "autostart": true,
   "target_applications": [
-    "Discord.exe",
-    "parsecd.exe"
+    "Discord.exe"
   ],
   "devices": [
     {
-      "name_contains": "SteelSeries Sonar - Microphone"
+      "name_contains": "Sonar - Microphone"
     }
   ]
 }

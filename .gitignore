@@ -20,3 +20,6 @@
 # Backup / temporary
 *~
 *.tmp
+
+# Runtime log
+*.log

@@ -10,7 +10,7 @@ Config g_config;
 // Lade eine UTF-8 JSON Datei
 static char* load_file_utf8(const wchar_t* path)
 {
-    FILE* f = _wfopen(path, L"rb, ccs=UTF-8");
+    FILE* f = _wfopen(path, L"rb");
     if (!f) return NULL;
 
     fseek(f, 0, SEEK_END);

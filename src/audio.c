@@ -2,6 +2,8 @@
 #include <stdio.h>
 #include "audio.h"
 #include "config.h"
+#include "log.h"
+int g_scan_no=0;
 
 #include <initguid.h>
 #include <windows.h>
@@ -19,6 +21,7 @@ static BOOL device_matches(IMMDevice* dev)
     {
         if (SUCCEEDED(IPropertyStore_GetValue(store, &PKEY_Device_FriendlyName, &v)))
         {
+            if (g_scan_no < 3) logw(L"[scan %d] render device: '%ls'", g_scan_no, v.pwszVal ? v.pwszVal : L"(null)");
             for (int i = 0; i < g_config.device_count; i++)
                 if (wcsstr(v.pwszVal, g_config.devices[i]))
                     match = TRUE;
@@ -43,6 +46,7 @@ static void mute_playback_on_device(IMMDevice* dev)
 
     int count;
     IAudioSessionEnumerator_GetCount(en, &count);
+    if (g_scan_no < 3) logw(L"[scan %d]  MATCHED device, %d sessions", g_scan_no, count);
 
     for (int i = 0; i < count; i++)
     {
@@ -63,6 +67,7 @@ static void mute_playback_on_device(IMMDevice* dev)
 
         IAudioSessionControl2_GetProcessId(ctl2, &pid);
         HANDLE h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+        if (!h && g_scan_no < 3) logw(L"[scan %d]   session pid=%lu OpenProcess failed err=%lu", g_scan_no, pid, GetLastError());
 
         if (h)
         {
@@ -71,6 +76,7 @@ static void mute_playback_on_device(IMMDevice* dev)
             {
                 const wchar_t* exe_name = wcsrchr(path, L'\\');
                 exe_name = exe_name ? exe_name + 1 : path;
+                if (g_scan_no < 3) logw(L"[scan %d]   session pid=%lu exe='%ls'", g_scan_no, pid, exe_name);
                 for (int j = 0; j < g_config.target_app_count; j++)
                 {
                     if (!_wcsicmp(exe_name, g_config.target_apps[j]))
@@ -80,8 +86,10 @@ static void mute_playback_on_device(IMMDevice* dev)
                         {
                             BOOL muted;
                             ISimpleAudioVolume_GetMute(vol, &muted);
-                            if (!muted)
-                                ISimpleAudioVolume_SetMute(vol, TRUE, NULL);
+                            if (!muted) {
+                                HRESULT hr = ISimpleAudioVolume_SetMute(vol, TRUE, NULL);
+                                logw(L"MUTED %ls pid=%lu hr=0x%08lx", exe_name, pid, (unsigned long)hr);
+                            }
 
                             ISimpleAudioVolume_Release(vol);
                         }
@@ -128,4 +136,5 @@ void scan_devices_and_mute(void)
 
     IMMDeviceCollection_Release(c);
     IMMDeviceEnumerator_Release(e);
+    g_scan_no++;
 }

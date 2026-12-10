@@ -3,6 +3,7 @@
 #include <wchar.h>
 #include "config.h"
 #include "worker.h"
+#include "log.h"
 
 #define AUTOSTART_KEY L"Software\\Microsoft\\Windows\\CurrentVersion\\Run"
 #define AUTOSTART_VALUE L"AutoMuteApp"
@@ -40,7 +41,7 @@ static void get_config_path(wchar_t* buffer, size_t buffer_len)
         return;
     }
 
-    if (swprintf(buffer, buffer_len, L"%s%s", exe_path, L"config.json") <= 0) {
+    if (swprintf(buffer, buffer_len, L"%ls%ls", exe_path, L"config.json") <= 0) {
         wcsncpy(buffer, L"config.json", buffer_len - 1);
         buffer[buffer_len - 1] = L'\0';
     }
@@ -59,7 +60,7 @@ static void configure_autostart(void)
             wchar_t quoted_path[MAX_PATH + 3];
             size_t exe_len = wcslen(exe_path);
             if (exe_len + 3 <= ARRAYSIZE(quoted_path)) {
-                if (swprintf(quoted_path, ARRAYSIZE(quoted_path), L"\"%s\"", exe_path) > 0) {
+                if (swprintf(quoted_path, ARRAYSIZE(quoted_path), L"\"%ls\"", exe_path) > 0) {
                     size_t quoted_len = wcslen(quoted_path);
                     RegSetValueExW(hKey, AUTOSTART_VALUE, 0, REG_SZ,
                     (const BYTE*)quoted_path, (DWORD)((quoted_len + 1) * sizeof(wchar_t)));
@@ -85,7 +86,12 @@ int WINAPI WinMain(
 
     wchar_t config_path[MAX_PATH];
     get_config_path(config_path, ARRAYSIZE(config_path));
+    log_init();
     load_config(config_path);
+    logw(L"config path: %ls", config_path);
+    logw(L"poll=%d apps=%d devices=%d autostart=%d", g_config.poll_interval_ms, g_config.target_app_count, g_config.device_count, g_config.autostart);
+    for (int i=0;i<g_config.target_app_count;i++) logw(L"  app: '%ls'", g_config.target_apps[i]);
+    for (int i=0;i<g_config.device_count;i++) logw(L"  device contains: '%ls'", g_config.devices[i]);
     configure_autostart();
     CreateThread(NULL, 0, worker_thread, NULL, 0, NULL);
     Sleep(INFINITE);

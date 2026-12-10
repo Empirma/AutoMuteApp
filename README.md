@@ -1,5 +1,12 @@
 # Auto-Mute Audio on Windows
 
+> **This fork fixes the config not loading.** In earlier versions the app could run silently while doing nothing, because `config.json` was never read and the device list stayed empty. This fork:
+> - opens `config.json` in plain binary mode (the old `ccs=UTF-8` mode made the read fail)
+> - builds the config/autostart paths with `%ls` so they aren't garbled by MinGW-w64 GCC
+> - writes `AutoMuteApp.log` next to the exe on each start (loaded config, matched devices, sessions it muted), so you can check it's working
+>
+> **SteelSeries Sonar users:** if your mic leaks into a full-screen Discord stream even while muted, the default `config.json` (Discord.exe on `Sonar - Microphone`) fixes it and keeps your Sonar mic effects.
+
 This project is a lightweight Windows program that automatically mutes audio sessions for specific devices (e.g., microphones, headsets) to prevent echo or unwanted sound during screen sharing or other scenarios. It runs silently in the background and requires minimal configuration.
 
 ## Features
@@ -31,7 +38,8 @@ The program periodically checks all audio sessions and enforces mute on matching
 
 3. Place config.json in the same folder as the executable.
 4. Edit config.json and place your preferences in the required fields (the program is case sensitive and only needs as many words as necessary to distinguish it from other devices, so not the whole name is required).
-5. Optional: Set `"autostart": true` in config.json to automatically start the program at Windows login. Alternatively, you can press **Win + R**, type `shell:startup`, and place a shortcut there.
+5. Run `AutoMuteApp.exe` once and open `AutoMuteApp.log` in the same folder. You should see `devices=1` (or more) and your device listed as `MATCHED`.
+6. Optional: Set `"autostart": true` in config.json to automatically start the program at Windows login. Alternatively, you can press **Win + R**, type `shell:startup`, and place a shortcut there.
 
 ## Configuration
 
